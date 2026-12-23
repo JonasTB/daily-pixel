@@ -1,13 +1,21 @@
 import { useEffect, useState } from "react";
-import { openSnapshot, startUpdates } from "./updates";
+import type { City } from "../location/city";
+import { openSnapshot, type Snapshot, startUpdates } from "./updates";
 
-/** The latest weather and a clock, so that labels keep aging even when no new answer arrives. */
-export function useWeather() {
-  const [snapshot, setSnapshot] = useState(openSnapshot);
+/** The latest weather of a city and a clock, so that labels keep aging even when no new answer arrives. */
+export function useWeather(city: City) {
+  /** Tied to its city, so one city's weather never appears under another's name. */
+  const [state, setState] = useState<{ city: City; snapshot: Snapshot }>(() => ({ city, snapshot: openSnapshot(city) }));
   const [now, setNow] = useState(Date.now);
 
+  let { snapshot } = state;
+  if (state.city !== city) {
+    snapshot = openSnapshot(city);
+    setState({ city, snapshot });
+  }
+
   // The first snapshot is only the starting point; later ones come from the updates themselves.
-  useEffect(() => startUpdates(openSnapshot(), setSnapshot), []);
+  useEffect(() => startUpdates(city, openSnapshot(city), (next) => setState({ city, snapshot: next })), [city]);
 
   useEffect(() => {
     let timer: ReturnType<typeof setInterval> | undefined;

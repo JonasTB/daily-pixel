@@ -1,8 +1,9 @@
-import { HOUR, MINUTE } from "./time";
+import { DAY, HOUR, MINUTE } from "./time";
 
 /** Synthetic answers for the tests, in the format of the Open-Meteo Forecast API. */
 export const NOON = Date.UTC(2026, 11, 23, 15); // 12:00 in Fortaleza.
-const DAY = 24 * HOUR;
+/** Where the synthetic answers are for, unless a test says otherwise. */
+export const ZONE = "America/Fortaleza";
 
 interface Hour {
   temperature?: number | null;
@@ -11,8 +12,14 @@ interface Hour {
 }
 
 /** An answer for a request made at `now`. `hourAt` customizes hours by their distance from now. */
-export function answer(now: number, current: Hour & { time?: number } = {}, hourAt: (offset: number) => Hour = () => ({})) {
-  const midnight = Math.floor((now - 3 * HOUR) / DAY) * DAY + 3 * HOUR;
+export function answer(
+  now: number,
+  current: Hour & { time?: number } = {},
+  hourAt: (offset: number) => Hour = () => ({}),
+  place = { timezone: ZONE, offset: -3 * HOUR },
+) {
+  // The API counts the whole answer with the offset of the moment, even across a clock change.
+  const midnight = Math.floor((now + place.offset) / DAY) * DAY - place.offset;
   const times = Array.from({ length: 72 }, (_, i) => midnight + i * HOUR);
   const days = [0, 1, 2].map((i) => midnight + i * DAY);
   const daylight = (time: number) => Number((time - midnight) % DAY >= 6 * HOUR && (time - midnight) % DAY < 18 * HOUR);
@@ -20,12 +27,12 @@ export function answer(now: number, current: Hour & { time?: number } = {}, hour
     temperature: 27.4,
     code: 0,
     isDay: daylight(time),
-    ...hourAt(Math.floor(time / HOUR) - Math.floor(now / HOUR)),
+    ...hourAt(Math.floor((time - midnight) / HOUR) - Math.floor((now - midnight) / HOUR)),
   }));
   const units = { time: "unixtime", temperature_2m: "°C", weather_code: "wmo code", is_day: "" };
   const seconds = (time: number) => time / 1000;
   return {
-    timezone: "America/Fortaleza",
+    timezone: place.timezone,
     current_units: { ...units, interval: "seconds" },
     current: {
       time: seconds(current.time ?? now),

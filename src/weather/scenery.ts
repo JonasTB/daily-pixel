@@ -2,7 +2,7 @@ import type { ScenarioId } from "../day";
 import { type Look, LOOKS, mix } from "../scene/looks";
 import { type Condition, conditionOf } from "./conditions";
 import type { Sample, SunTimes } from "./model";
-import { HOUR, localDay } from "./time";
+import { HOUR, localTime } from "./time";
 
 export interface Scenery {
   /** Closest of the existing scenarios; gives the timeline bars their color. */
@@ -17,12 +17,22 @@ const NEUTRAL: Scenery = {
   look: { ...LOOKS.tarde, sun: 0, moon: 0, stars: 0, clouds: 0, overcast: 0, rain: 0, sparkle: 0 },
 };
 
-function lightAt({ time, isDay }: Sample, sun: readonly SunTimes[]): Light | undefined {
-  const today = localDay(time);
-  const event = (key: keyof SunTimes) =>
-    sun.map((times) => times[key]).find((instant) => instant !== null && localDay(instant) === today) ?? undefined;
-  const sunrise = event("sunrise");
-  const sunset = event("sunset");
+/** The solar events of the local day of `time`, or none when they do not enclose its daylight. */
+function sunOn(time: number, sun: readonly SunTimes[], timeZone: string): Partial<SunTimes> {
+  const { day } = localTime(timeZone);
+  const isToday = (instant: number | null) => instant !== null && day(instant) === day(time);
+  const times = sun.find(({ sunrise, sunset }) => isToday(sunrise ?? sunset));
+  if (!times) return {};
+  const { sunrise, sunset } = times;
+  // Near the poles the sun may not rise, or may set only on the next day.
+  if (sunrise !== null && sunset !== null && (sunrise === sunset || !isToday(sunset))) return {};
+  return times;
+}
+
+function lightAt({ time, isDay }: Sample, sun: readonly SunTimes[], timeZone: string): Light | undefined {
+  const events = sunOn(time, sun, timeZone);
+  const sunrise = events.sunrise ?? undefined;
+  const sunset = events.sunset ?? undefined;
   if (isDay === false) return "noite";
   if (isDay === null) {
     if (sunrise === undefined || sunset === undefined) return undefined;
@@ -54,9 +64,9 @@ function paint(light: Light, { sky, rain }: Condition): Look {
 /** One object per combination: SceneCanvas restarts its transition when the object changes. */
 const painted = new Map<string, Look>();
 
-export function sceneryOf(sample: Sample | undefined, sun: readonly SunTimes[]): Scenery {
+export function sceneryOf(sample: Sample | undefined, sun: readonly SunTimes[], timeZone: string): Scenery {
   const condition = sample && conditionOf(sample.code);
-  const light = sample && lightAt(sample, sun);
+  const light = sample && lightAt(sample, sun, timeZone);
   if (!condition || !light) return NEUTRAL;
   const key = `${light} ${condition.sky} ${condition.rain}`;
   const look = painted.get(key) ?? paint(light, condition);

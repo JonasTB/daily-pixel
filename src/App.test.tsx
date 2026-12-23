@@ -70,7 +70,7 @@ describe("App", () => {
       "https://open-meteo.com/",
       "https://creativecommons.org/licenses/by/4.0/deed.pt-br",
     ]);
-    expect([...host.querySelectorAll("button")].map((button) => button.textContent)).toEqual(["Agora"]);
+    expect([...host.querySelectorAll(".panel button")].map((button) => button.textContent)).toEqual(["Agora"]);
     expect(host.textContent).not.toMatch(/simulad/i);
   });
 
@@ -94,7 +94,7 @@ describe("App", () => {
 
   it("returns from a forecast to the current estimate with the Agora button", async () => {
     await open();
-    const now = $<HTMLButtonElement>("button");
+    const now = $<HTMLButtonElement>(".panel button");
     expect(now.getAttribute("aria-pressed")).toBe("true");
     await slide(15);
     expect(now.getAttribute("aria-pressed")).toBe("false");

@@ -1,4 +1,5 @@
-import { readCache, readLimit, writeCache, writeLimit } from "./cache";
+import type { City } from "../location/city";
+import { readCache, readLimit, writeCache } from "./cache";
 import { isStale } from "./freshness";
 import type { Weather } from "./model";
 import { REFRESH_EVERY, requestWeather } from "./request";
@@ -14,13 +15,13 @@ export interface Snapshot {
 
 const BACKOFF = [1, 5, 15].map((minutes) => minutes * MINUTE);
 
-export function openSnapshot(): Snapshot {
-  const weather = readCache(Date.now());
+export function openSnapshot(city: City): Snapshot {
+  const weather = readCache(city, Date.now());
   return { weather, cached: weather !== undefined, status: "loading" };
 }
 
-/** Keeps the weather up to date until the returned function is called. */
-export function startUpdates(initial: Snapshot, onChange: (snapshot: Snapshot) => void) {
+/** Keeps the weather of one city up to date until the returned function is called. */
+export function startUpdates(city: City, initial: Snapshot, onChange: (snapshot: Snapshot) => void) {
   let snapshot = initial;
   let running: AbortController | undefined;
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -36,7 +37,7 @@ export function startUpdates(initial: Snapshot, onChange: (snapshot: Snapshot) =
     // Every trigger shares the request in progress.
     if (running) return;
     clearTimeout(timer);
-    // A limit received before a reload, or by another tab, holds back every trigger.
+    // A limit received before a reload, for another city, by the search or by another tab holds back every trigger.
     const limit = readLimit(Date.now());
     if (limit > Date.now()) {
       nextAt = limit;
@@ -47,19 +48,18 @@ export function startUpdates(initial: Snapshot, onChange: (snapshot: Snapshot) =
     }
     const request = new AbortController();
     running = request;
-    const result = await requestWeather(request);
+    const result = await requestWeather(city, request);
     if (running !== request) return; // Stopped meanwhile.
     running = undefined;
     const now = Date.now();
     if ("weather" in result) {
       failures = 0;
       nextAt = now + REFRESH_EVERY;
-      const weather = writeCache(result.weather, now);
+      const weather = writeCache(city, result.weather, now);
       publish({ weather, cached: weather !== result.weather, status: "ready" });
     } else {
       nextAt = now + (result.retryIn ?? BACKOFF[failures] ?? REFRESH_EVERY);
       failures++;
-      if (result.limited) writeLimit(nextAt, now);
       publish({ status: "failed" });
     }
     schedule();
@@ -84,7 +84,7 @@ export function startUpdates(initial: Snapshot, onChange: (snapshot: Snapshot) =
       !current ||
       isStale(current.time, now) ||
       isStale(weather.fetchedAt, now) ||
-      upcoming(weather, now).some((hour) => !hour.sample);
+      upcoming(weather, now, city.timeZone).some((hour) => !hour.sample);
     if (!document.hidden && failures === 0 && outdated) void update();
     else schedule();
   }

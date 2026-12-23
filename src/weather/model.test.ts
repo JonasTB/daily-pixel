@@ -1,17 +1,17 @@
 import { describe, expect, it } from "vitest";
-import { answer, NOON } from "./fixture";
+import { answer, NOON, ZONE } from "./fixture";
 import { isWeather, parseWeather } from "./model";
 
 type Raw = ReturnType<typeof answer>;
 const parseWith = (change: (raw: Raw) => unknown) => {
   const raw = answer(NOON);
   const replaced = change(raw);
-  return parseWeather(replaced ?? raw, NOON);
+  return parseWeather(replaced ?? raw, NOON, ZONE);
 };
 
 describe("parseWeather", () => {
   it("converts seconds to milliseconds and keeps the fetch time", () => {
-    const weather = parseWeather(answer(NOON), NOON + 5)!;
+    const weather = parseWeather(answer(NOON), NOON + 5, ZONE)!;
     expect(weather.fetchedAt).toBe(NOON + 5);
     expect(weather.current).toEqual({ time: NOON, temperature: 29.6, code: 1, isDay: true });
     expect(weather.hourly).toHaveLength(72);
@@ -60,7 +60,7 @@ describe("parseWeather", () => {
   });
 
   it("applies the same rules to stored content", () => {
-    const weather = parseWeather(answer(NOON), NOON)!;
+    const weather = parseWeather(answer(NOON), NOON, ZONE)!;
     expect(isWeather(JSON.parse(JSON.stringify(weather)))).toBe(true);
     expect(isWeather({ ...weather, fetchedAt: "now" })).toBe(false);
     expect(isWeather({ ...weather, hourly: [...weather.hourly].reverse() })).toBe(false);

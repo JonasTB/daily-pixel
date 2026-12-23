@@ -1,13 +1,16 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { CACHE_KEY, LIMIT_KEY, readCache, writeCache } from "./cache";
-import { answer, NOON } from "./fixture";
+import { CATALOG, type City, FORTALEZA } from "../location/city";
+import { cacheKey, LIMIT_KEY, readCache, writeCache } from "./cache";
+import { answer, NOON, ZONE } from "./fixture";
 import { parseWeather } from "./model";
-import { WEATHER_URL } from "./request";
+import { weatherUrl } from "./request";
 import { describe as describeReading } from "./reading";
 import { HOUR, MINUTE } from "./time";
 import { openSnapshot, type Snapshot, startUpdates } from "./updates";
 
 const SECOND = 1000;
+/** Written out: answers stored before there were other cities must still be found. */
+const CACHE_KEY = "daily-pixel:weather:fortaleza:v1";
 const fetchMock = vi.fn<(url: string, init: RequestInit) => Promise<Response>>();
 const ok = () => Promise.resolve(Response.json(answer(Date.now())));
 const status = (code: number, headers?: HeadersInit) => () => Promise.resolve(new Response("{}", { status: code, headers }));
@@ -15,12 +18,17 @@ const offline = () => Promise.reject(new TypeError("offline"));
 const never = (_: string, { signal }: RequestInit) =>
   new Promise<Response>((_, reject) => signal!.addEventListener("abort", () => reject(signal!.reason)));
 
+const SAO_PAULO = CATALOG[1]!;
+const abroad = (id: number, timeZone: string): City => ({ id, name: `City ${id}`, latitude: 10, longitude: 20, timeZone });
+const TOKYO = abroad(1850147, "Asia/Tokyo");
+const KOLKATA = abroad(1275004, "Asia/Kolkata");
+
 let hidden: boolean;
 let stop: () => void;
 let last: Snapshot;
-const start = async () => {
-  last = openSnapshot();
-  stop = startUpdates(last, (snapshot) => (last = snapshot));
+const start = async (city = FORTALEZA) => {
+  last = openSnapshot(city);
+  stop = startUpdates(city, last, (snapshot) => (last = snapshot));
   await vi.advanceTimersByTimeAsync(0);
 };
 const pass = (time: number) => vi.advanceTimersByTimeAsync(time);
@@ -55,7 +63,7 @@ describe("request", () => {
   it("asks only for what is shown, without cache, cookies or referrer", async () => {
     await start();
     const [url, init] = fetchMock.mock.calls[0]!;
-    expect(url).toBe(WEATHER_URL);
+    expect(url).toBe(weatherUrl(FORTALEZA));
     expect(Object.fromEntries(new URL(url).searchParams)).toEqual({
       latitude: "-3.73",
       longitude: "-38.52",
@@ -253,7 +261,7 @@ describe("request limit across reloads", () => {
     expect(calls()).toBe(2);
     expect(last).toEqual({ weather, cached: true, status: "failed" });
     expect(localStorage.getItem(CACHE_KEY)).toBe(stored);
-    expect(describeReading(last, Date.now())).toMatchObject({
+    expect(describeReading(last, Date.now(), ZONE)).toMatchObject({
       badges: ["Última estimativa do modelo", "Dados desatualizados", "Dados em cache"],
       validity: "Estimativa válida em 23/12 às 12:00",
       fetched: "Última busca: 23/12 às 12:00",
@@ -343,7 +351,9 @@ describe("request limit across reloads", () => {
     expect(calls()).toBe(1);
   });
 
-  it("waits in memory when storage fails", async () => {
+  it("waits in memory when storage fails, even for another city", async () => {
+    // The wait lives in the module, so it must be over by the time of the other tests.
+    vi.setSystemTime(NOON - 24 * HOUR);
     const blocked = () => {
       throw new DOMException("blocked", "SecurityError");
     };
@@ -351,7 +361,11 @@ describe("request limit across reloads", () => {
     fetchMock.mockImplementation(limited("7200"));
     await start();
     await reconnect();
-    await pass(2 * HOUR - SECOND);
+    await pass(HOUR);
+    stop();
+    await start(SAO_PAULO);
+    expect(last.status).toBe("failed");
+    await pass(HOUR - SECOND);
     expect(calls()).toBe(1);
     await pass(SECOND);
     expect(calls()).toBe(2);
@@ -359,7 +373,7 @@ describe("request limit across reloads", () => {
 });
 
 describe("cache", () => {
-  const store = (fetchedAt: number) => writeCache(parseWeather(answer(fetchedAt), fetchedAt)!, fetchedAt);
+  const store = (fetchedAt: number) => writeCache(FORTALEZA, parseWeather(answer(fetchedAt), fetchedAt, ZONE)!, fetchedAt);
 
   it("never renews the data by reading it", async () => {
     store(NOON);
@@ -376,10 +390,10 @@ describe("cache", () => {
 
   it("opens with the stored answer and replaces it after a valid one", async () => {
     store(NOON - HOUR);
-    expect(openSnapshot()).toMatchObject({ cached: true, status: "loading" });
+    expect(openSnapshot(FORTALEZA)).toMatchObject({ cached: true, status: "loading" });
     await start();
     expect(last).toMatchObject({ cached: false, weather: { fetchedAt: NOON } });
-    expect(readCache(NOON)!.fetchedAt).toBe(NOON);
+    expect(readCache(FORTALEZA, NOON)!.fetchedAt).toBe(NOON);
   });
 
   it("keeps a later answer stored by another tab", async () => {
@@ -394,7 +408,7 @@ describe("cache", () => {
     });
     await start();
     expect(last).toMatchObject({ cached: true, weather: { fetchedAt: NOON + SECOND } });
-    expect(readCache(NOON)!.fetchedAt).toBe(NOON + SECOND);
+    expect(readCache(FORTALEZA, NOON)!.fetchedAt).toBe(NOON + SECOND);
   });
 
   it.each([
@@ -405,14 +419,14 @@ describe("cache", () => {
   ])("ignores %s and still stores a new answer", async (_, damage) => {
     store(NOON);
     localStorage.setItem(CACHE_KEY, damage(localStorage.getItem(CACHE_KEY)!));
-    expect(openSnapshot().weather).toBeUndefined();
+    expect(openSnapshot(FORTALEZA).weather).toBeUndefined();
     await start();
-    expect(readCache(NOON)!.fetchedAt).toBe(NOON);
+    expect(readCache(FORTALEZA, NOON)!.fetchedAt).toBe(NOON);
   });
 
   it("accepts a stored fetch up to 5 minutes ahead", () => {
     store(NOON + 5 * MINUTE);
-    expect(readCache(NOON)).toBeDefined();
+    expect(readCache(FORTALEZA, NOON)).toBeDefined();
   });
 
   it("continues in memory when storage fails", async () => {
@@ -422,5 +436,106 @@ describe("cache", () => {
     vi.stubGlobal("localStorage", { getItem: blocked, setItem: blocked });
     await start();
     expect(last).toMatchObject({ status: "ready", cached: false, weather: { fetchedAt: NOON } });
+  });
+});
+
+describe("several cities", () => {
+  /** Answers with the timezone of the request, as the API does. */
+  const anywhere = (url: string) => {
+    const timezone = new URL(url).searchParams.get("timezone")!;
+    return Promise.resolve(Response.json({ ...answer(Date.now()), timezone }));
+  };
+  const visit = async (city: City) => {
+    stop();
+    await start(city);
+  };
+  const stored = () => Object.keys(localStorage).filter((key) => !key.includes("limit")).sort();
+
+  it("asks for the coordinates and the timezone of each city", async () => {
+    fetchMock.mockImplementation(anywhere);
+    for (const city of [...CATALOG, TOKYO]) {
+      await visit(city);
+      expect(last.status).toBe("ready");
+      const { searchParams } = new URL(fetchMock.mock.lastCall![0]);
+      expect(Object.fromEntries(searchParams)).toMatchObject({
+        latitude: String(city.latitude),
+        longitude: String(city.longitude),
+        timezone: city.timeZone,
+      });
+    }
+  });
+
+  it("opens each city offline with its own answer, and none for a city never fetched", async () => {
+    fetchMock.mockImplementation(anywhere);
+    await visit(FORTALEZA);
+    await pass(MINUTE);
+    await visit(SAO_PAULO);
+    fetchMock.mockImplementation(offline);
+    await visit(FORTALEZA);
+    expect(last).toMatchObject({ cached: true, status: "failed", weather: { fetchedAt: NOON } });
+    await visit(SAO_PAULO);
+    expect(last).toMatchObject({ cached: true, status: "failed", weather: { fetchedAt: NOON + MINUTE } });
+    await visit(TOKYO);
+    expect(last).toEqual({ weather: undefined, cached: false, status: "failed" });
+  });
+
+  it("keeps the answers of the catalog and of the last city from the search only", async () => {
+    fetchMock.mockImplementation(anywhere);
+    localStorage.setItem("another-app", "x");
+    for (const city of [...CATALOG, TOKYO]) await visit(city);
+    expect(stored()).toEqual(["another-app", CACHE_KEY, ...CATALOG.slice(1).map(cacheKey), cacheKey(TOKYO)].sort());
+    fetchMock.mockImplementation(offline);
+    await visit(KOLKATA);
+    // Nothing takes the place of the old answer before there is a new one.
+    expect(stored()).toContain(cacheKey(TOKYO));
+    fetchMock.mockImplementation(anywhere);
+    await visit(KOLKATA);
+    expect(stored()).toEqual(["another-app", CACHE_KEY, ...CATALOG.slice(1).map(cacheKey), cacheKey(KOLKATA)].sort());
+  });
+
+  it("neither shows nor stores an answer that arrives after leaving the city", async () => {
+    let arrive!: (response: Response) => void;
+    fetchMock.mockImplementationOnce(() => new Promise((resolve) => (arrive = resolve)));
+    const seen = vi.fn();
+    const leave = startUpdates(TOKYO, openSnapshot(TOKYO), seen);
+    leave();
+    arrive(Response.json({ ...answer(NOON), timezone: TOKYO.timeZone }));
+    await pass(0);
+    expect(seen).not.toHaveBeenCalled();
+    expect(stored()).toEqual([]);
+  });
+
+  it("holds a 429 for every city, across switches and reloads, and keeps the caches", async () => {
+    fetchMock.mockImplementation(anywhere);
+    await visit(SAO_PAULO);
+    fetchMock.mockImplementation(status(429, { "Retry-After": "7200" }));
+    await visit(FORTALEZA);
+    expect(calls()).toBe(2);
+    for (const city of [SAO_PAULO, TOKYO, FORTALEZA, SAO_PAULO]) await visit(city);
+    expect(last).toMatchObject({ cached: true, status: "failed", weather: { fetchedAt: NOON } });
+    await pass(2 * HOUR - SECOND);
+    expect(calls()).toBe(2);
+    fetchMock.mockImplementation(anywhere);
+    await pass(SECOND);
+    expect(calls()).toBe(3);
+    expect(last.status).toBe("ready");
+  });
+
+  it("obeys for every city the longer deadline stored by the previous version", async () => {
+    localStorage.setItem("daily-pixel:weather:fortaleza:limit:v1", JSON.stringify({ since: NOON, until: NOON + 3 * HOUR }));
+    await visit(TOKYO);
+    await pass(3 * HOUR - SECOND);
+    expect(calls()).toBe(0);
+    await pass(SECOND);
+    expect(calls()).toBe(1);
+  });
+
+  it("keeps the last valid answer when the timezone is another one", async () => {
+    fetchMock.mockImplementation(anywhere);
+    await visit(TOKYO);
+    const { weather } = last;
+    fetchMock.mockImplementation(ok);
+    await pass(30 * MINUTE);
+    expect(last).toEqual({ weather, cached: false, status: "failed" });
   });
 });

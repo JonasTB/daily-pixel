@@ -2,9 +2,9 @@
 
 O tempo do dia em uma paisagem costeira original de pixel art: serra, enseada, jangada, coqueiros e uma casa com rede na varanda.
 
-Mostra a estimativa atual e as próximas 24 horas em Fortaleza, com dados reais do [Open-Meteo](https://open-meteo.com/) ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.pt-br)), adaptados: temperaturas arredondadas, condições resumidas em português e representadas na paisagem.
+Mostra a estimativa atual e as próximas 24 horas na cidade escolhida, com dados reais do [Open-Meteo](https://open-meteo.com/) ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.pt-br)), adaptados: temperaturas arredondadas, condições resumidas em português e representadas na paisagem. As cidades vêm do [GeoNames](https://www.geonames.org/) (CC BY 4.0), pela busca do Open-Meteo.
 
-> **Uso pessoal e não comercial.** O navegador consulta o Open-Meteo diretamente, sem servidor próprio, chave ou custo. Por isso, o Open-Meteo recebe o endereço IP de quem abre o app.
+> **Uso pessoal e não comercial.** O navegador consulta o Open-Meteo diretamente, sem servidor próprio, chave ou custo. Por isso, o Open-Meteo recebe o endereço IP de quem abre o app, as coordenadas da cidade escolhida e o texto digitado na busca. O app não usa a localização do aparelho.
 
 ## Como executar
 
@@ -30,6 +30,14 @@ npm run preview     # abre o build de produção localmente, normalmente em http
 
 Só no desenvolvimento, com `npm run dev`, abra `http://localhost:5173/?demo`. Os seis cenários aparecem marcados como "Dados simulados". O build de produção não contém essa tela.
 
+## Cidades
+
+Toque no nome da cidade para trocar. Fortaleza, São Paulo, Manaus e Rio Branco ficam sempre na lista, mesmo sem internet. Para outras cidades, digite ao menos 3 letras.
+
+- **Horários.** Todos seguem o fuso da cidade, não o do aparelho. Quando o horário de verão termina e uma hora se repete, a previsão mostra também o fuso, como em `01:00 GMT-4`.
+- **O que fica guardado.** A última cidade escolhida e as previsões, só neste navegador. As quatro cidades iniciais mantêm a própria previsão; das cidades buscadas, só a mais recente fica guardada.
+- **Limite do Open-Meteo.** Se o serviço pedir uma pausa, ela vale para a busca e para a previsão de todas as cidades. O app respeita o prazo recebido, sem limite máximo, e continua com os dados guardados.
+
 ## Como ler os dados
 
 | Na tela | Significado |
@@ -46,25 +54,29 @@ O app busca dados ao abrir, a cada 30 minutos com a aba visível e ao voltar par
 
 ## O que conferir no navegador
 
-1. **Dados.** Confira a estimativa atual, o horário de validade, a última busca e os links de crédito.
-2. **Linha do tempo.** Arraste o marcador. "Amanhã" começa na virada do dia, e a paisagem muda em cerca de 1 segundo. O botão "Agora" volta para a estimativa atual.
-3. **Teclado.** Use `Tab` para chegar à linha do tempo, ao botão "Agora" e aos links, e as setas para mudar o horário. O foco deve ficar visível.
-4. **Celular.** Nas ferramentas do navegador, simule 390 × 844 e 375 × 667. Nada deve ficar cortado.
-5. **Movimento reduzido.** No macOS: Ajustes do Sistema > Acessibilidade > Movimento > Reduzir movimento. A cena congela na hora e continua mudando ao trocar de horário.
-6. **Aba oculta.** Troque de aba e volte. A animação continua de onde parou; uma transição em andamento já aparece concluída se tiver passado cerca de 1 segundo.
-7. **Sem internet.** Com o app aberto, desligue a rede e recarregue: a última resposta continua, marcada como "Dados em cache", com os mesmos horários. Isso exige o `preview` ou o `dev` ainda em execução.
+1. **Troca de cidade.** Toque no nome, escolha Manaus e confira a hora local. Busque "Tóquio" e "São José": cidades com o mesmo nome mostram estado e país. Recarregue: a última cidade continua.
+2. **Dados.** Confira a estimativa atual, o horário de validade, a última busca e os links de crédito.
+3. **Linha do tempo.** Arraste o marcador. "Amanhã" começa na virada do dia, e a paisagem muda em cerca de 1 segundo. O botão "Agora" volta para a estimativa atual.
+4. **Teclado.** No seletor de cidade, `Esc` fecha e o foco volta para o nome. Use `Tab` para chegar à linha do tempo, ao botão "Agora" e aos links, e as setas para mudar o horário. O foco deve ficar visível.
+5. **Celular.** Nas ferramentas do navegador, simule 390 × 844 e 375 × 667. Nada deve ficar cortado, também com o seletor aberto.
+6. **Movimento reduzido.** No macOS: Ajustes do Sistema > Acessibilidade > Movimento > Reduzir movimento. A cena congela na hora e continua mudando ao trocar de horário.
+7. **Aba oculta.** Troque de aba e volte. A animação continua de onde parou; uma transição em andamento já aparece concluída se tiver passado cerca de 1 segundo.
+8. **Sem internet.** Com o app aberto, desligue a rede e recarregue: a última resposta continua, marcada como "Dados em cache", com os mesmos horários. A busca avisa que está indisponível, e as cidades iniciais continuam. Isso exige o `preview` ou o `dev` ainda em execução.
 
 ## Como funciona
 
 | Arquivo | Papel |
 |---|---|
+| `src/location/city.ts` | Cidades iniciais, validação e última cidade guardada |
+| `src/location/search.ts`, `CitySelector.tsx` | Busca de cidades e seletor no cabeçalho |
+| `src/weather/time.ts` | Datas e horas no fuso da cidade |
 | `src/weather/request.ts` | Consulta ao Open-Meteo |
 | `src/weather/model.ts` | Valida e converte a resposta; as mesmas regras valem para o cache |
-| `src/weather/updates.ts`, `cache.ts` | Quando buscar, esperas após falhas e última resposta guardada |
+| `src/weather/updates.ts`, `cache.ts` | Quando buscar, esperas após falhas e última resposta guardada por cidade |
 | `src/weather/window.ts`, `freshness.ts`, `reading.ts` | Próximas 24 horas, idade dos dados e textos |
 | `src/weather/conditions.ts`, `scenery.ts` | Códigos do tempo e a paisagem de cada um |
 | `src/demo/` | Cenários simulados, só no desenvolvimento |
-| `src/day.ts` | Cidade e nomes dos seis visuais |
+| `src/day.ts` | Nomes dos seis visuais e cidade dos cenários simulados |
 | `src/scene/looks.ts` | Cores, luz e clima de cada cenário |
 | `src/scene/render.ts` | Desenha a cena pixel a pixel; a geometria é a mesma em todos os cenários |
 | `src/scene/loop.ts` | Limite de 30 quadros por segundo, pausa em aba oculta e movimento reduzido |
@@ -76,7 +88,7 @@ React, Vite, Vitest, TypeScript e happy-dom (navegador simulado dos testes) são
 
 ## Fora desta etapa
 
-Troca de cidade, geolocalização, instalação no iPhone (PWA) e hospedagem.
+Geolocalização, favoritos, uma paisagem para cada cidade, instalação no iPhone (PWA) e hospedagem.
 
 ### Antes de publicar
 

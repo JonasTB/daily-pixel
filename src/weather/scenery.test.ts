@@ -2,14 +2,14 @@ import { describe, expect, it } from "vitest";
 import { LOOKS } from "../scene/looks";
 import { createScene } from "../scene/render";
 import { CONDITIONS } from "./conditions";
-import { answer, NOON } from "./fixture";
+import { answer, NOON, ZONE } from "./fixture";
 import { parseWeather } from "./model";
 import { sceneryOf } from "./scenery";
 import { HOUR, MINUTE } from "./time";
 
-const { sun } = parseWeather(answer(NOON), NOON)!;
+const { sun } = parseWeather(answer(NOON), NOON, ZONE)!;
 const at = (hour: number, code: number | null, isDay: boolean | null = true, events = sun) =>
-  sceneryOf({ time: NOON + (hour - 12) * HOUR, temperature: 27, code, isDay }, events);
+  sceneryOf({ time: NOON + (hour - 12) * HOUR, temperature: 27, code, isDay }, events, ZONE);
 const NEUTRAL = { sun: 0, moon: 0, stars: 0, clouds: 0, overcast: 0, rain: 0, sky: LOOKS.tarde.sky };
 
 describe("conditions", () => {
@@ -57,7 +57,7 @@ describe("light", () => {
   });
 
   it("is neutral without a valid condition", () => {
-    for (const { look, scenario } of [at(12, null), at(21, 42, false), sceneryOf(undefined, sun)]) {
+    for (const { look, scenario } of [at(12, null), at(21, 42, false), sceneryOf(undefined, sun, ZONE)]) {
       expect(look).toMatchObject(NEUTRAL);
       expect(scenario).toBeUndefined();
     }
@@ -71,7 +71,7 @@ describe("light", () => {
 
   it("keeps the same object while the picture is the same", () => {
     expect(at(12, 61).look).toBe(at(13 + MINUTE / HOUR, 65).look);
-    expect(at(12, null).look).toBe(sceneryOf(undefined, []).look);
+    expect(at(12, null).look).toBe(sceneryOf(undefined, [], ZONE).look);
     expect(at(12, 61).look).not.toBe(at(12, 51).look);
   });
 });

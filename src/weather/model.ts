@@ -1,4 +1,4 @@
-import { HOUR, TIME_ZONE } from "./time";
+import { HOUR } from "./time";
 
 /** Model values at one instant. `null` means that the source has no value for the field. */
 export interface Sample {
@@ -34,13 +34,17 @@ const isSample = (value: unknown): value is Sample =>
   nullOr(value.code, Number.isInteger(value.code) && (value.code as number) >= 0) &&
   nullOr(value.isDay, typeof value.isDay === "boolean");
 
+/** Both events fall on the same instant when the sun does not rise at all. */
 const isSunTimes = (value: unknown): value is SunTimes =>
   isObject(value) &&
   nullOr(value.sunrise, isInstant(value.sunrise)) &&
   nullOr(value.sunset, isInstant(value.sunset)) &&
-  (value.sunrise === null || value.sunset === null || (value.sunrise as number) < (value.sunset as number));
+  (value.sunrise === null || value.sunset === null || (value.sunrise as number) <= (value.sunset as number));
 
 const isIncreasing = (times: readonly number[]) => times.every((time, i) => i === 0 || time > times[i - 1]!);
+/** Whole hours from the first one, which is not a whole UTC hour everywhere. */
+const isHourly = (times: readonly number[]) =>
+  isIncreasing(times) && times.every((time) => (time - times[0]!) % HOUR === 0);
 
 /** The same check serves network answers and cache entries. Gaps are allowed: coverage is judged when shown. */
 export function isWeather(value: unknown): value is Weather {
@@ -50,8 +54,8 @@ export function isWeather(value: unknown): value is Weather {
     isSample(value.current) &&
     Array.isArray(value.hourly) &&
     value.hourly.length > 0 &&
-    value.hourly.every((sample) => isSample(sample) && sample.time % HOUR === 0) &&
-    isIncreasing(value.hourly.map((sample) => sample.time)) &&
+    value.hourly.every(isSample) &&
+    isHourly(value.hourly.map((sample) => sample.time)) &&
     Array.isArray(value.sun) &&
     value.sun.every(isSunTimes)
   );
@@ -78,9 +82,20 @@ const hasSeries = (block: unknown, keys: readonly string[]): block is Record<str
 
 const VALUES = { time: "unixtime", temperature_2m: "°C", weather_code: "wmo code" };
 
+/** The name itself, or an alias that Intl resolves to the same zone, such as Asia/Calcutta and Asia/Kolkata. */
+function isSameZone(value: unknown, timeZone: string) {
+  if (value === timeZone) return true;
+  const canonical = (zone: string) => new Intl.DateTimeFormat("en", { timeZone: zone }).resolvedOptions().timeZone;
+  try {
+    return typeof value === "string" && canonical(value) === canonical(timeZone);
+  } catch {
+    return false;
+  }
+}
+
 /** Converts an Open-Meteo answer, or returns undefined when anything in it is not as agreed. */
-export function parseWeather(raw: unknown, fetchedAt: number): Weather | undefined {
-  if (!isObject(raw) || raw.timezone !== TIME_ZONE) return;
+export function parseWeather(raw: unknown, fetchedAt: number, timeZone: string): Weather | undefined {
+  if (!isObject(raw) || !isSameZone(raw.timezone, timeZone)) return;
   const { current, hourly, daily } = raw;
   if (!hasUnits(raw.current_units, { ...VALUES, interval: "seconds" }) || !hasUnits(raw.hourly_units, VALUES)) return;
   if (!hasUnits(raw.daily_units, { time: "unixtime", sunrise: "unixtime", sunset: "unixtime" })) return;

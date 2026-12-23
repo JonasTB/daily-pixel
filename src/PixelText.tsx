@@ -24,6 +24,11 @@ const MARKS: Record<string, { row: number; bits: readonly number[] }> = {
   "\u0327": { row: 7, bits: [4, 12] },
 };
 
+/** Whether every character has its own drawing. Letters that change when capitalized, such as "ß", do not. */
+export const hasGlyphs = (text: string) =>
+  text.toUpperCase().toLowerCase() === text.toLowerCase() &&
+  [...text.toUpperCase().normalize("NFD")].every((char) => GLYPHS[char] ?? MARKS[char]);
+
 /** Text drawn as crisp SVG pixels, exposed to assistive tech as plain text. */
 export function PixelText({ text, className }: { text: string; className: string }) {
   let path = "";
