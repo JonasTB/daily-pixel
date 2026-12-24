@@ -22,13 +22,35 @@ Para encerrar, use `Ctrl+C`.
 
 ```bash
 npm test            # testes automatizados
-npm run build       # checagem de tipos e build de produção em dist/
+npm run build       # checagem de tipos, build de produção em dist/ e lista de arquivos offline
 npm run preview     # abre o build de produção localmente, normalmente em http://localhost:4173
 ```
 
 ### Cenários simulados
 
 Só no desenvolvimento, com `npm run dev`, abra `http://localhost:5173/?demo`. Os seis cenários aparecem marcados como "Dados simulados". O build de produção não contém essa tela.
+
+### Testar a versão instalável no computador
+
+O modo offline só existe no build de produção. Use uma janela anônima, para que nada fique guardado depois:
+
+1. Rode `npm run build` e `npm run preview`, abra `http://localhost:4173` e espere alguns segundos.
+2. Encerre o `preview` com `Ctrl+C` e recarregue: o app continua abrindo.
+
+Se usou uma janela comum, limpe depois: no Chrome, abra as ferramentas de desenvolvedor > Application > Storage > Clear site data. Sem isso, `localhost:4173` continua abrindo a versão guardada.
+
+## Instalar no iPhone
+
+Exige o app publicado em HTTPS (veja [Publicar](#publicar)).
+
+1. No Safari, abra o endereço do app.
+2. Toque em Compartilhar > Adicionar à Tela de Início. Se aparecer "Abrir como App da Web", deixe ligado.
+3. Abra o Daily Pixel pelo ícone, **com internet**, e espere a previsão aparecer. O app instalado pode não aproveitar o que o Safari já guardou.
+4. Confirme o modo offline: feche o app, ligue o modo avião e abra de novo pelo ícone. Se não abrir, volte ao passo 3.
+
+Sem internet, o app abre com a última previsão guardada e mostra a idade dela. Se ela já passou da validade, aparece como desatualizada ou indisponível. O iOS pode apagar os dados de sites para liberar espaço; nesse caso, abra uma vez com internet.
+
+**Atualizações.** Uma versão nova é baixada em segundo plano e só entra depois que o app é fechado por completo. Na prática: abra com internet, espere alguns segundos, feche no seletor de apps e abra de novo. Se o download falhar, a versão atual continua funcionando.
 
 ## Cidades
 
@@ -61,7 +83,8 @@ O app busca dados ao abrir, a cada 30 minutos com a aba visível e ao voltar par
 5. **Celular.** Nas ferramentas do navegador, simule 390 × 844 e 375 × 667. Nada deve ficar cortado, também com o seletor aberto.
 6. **Movimento reduzido.** No macOS: Ajustes do Sistema > Acessibilidade > Movimento > Reduzir movimento. A cena congela na hora e continua mudando ao trocar de horário.
 7. **Aba oculta.** Troque de aba e volte. A animação continua de onde parou; uma transição em andamento já aparece concluída se tiver passado cerca de 1 segundo.
-8. **Sem internet.** Com o app aberto, desligue a rede e recarregue: a última resposta continua, marcada como "Dados em cache", com os mesmos horários. A busca avisa que está indisponível, e as cidades iniciais continuam. Isso exige o `preview` ou o `dev` ainda em execução.
+8. **Sem internet.** Com o app aberto, desligue a rede e recarregue: a última resposta continua, marcada como "Dados em cache", com os mesmos horários. A busca avisa que está indisponível, e as cidades iniciais continuam. No `dev`, isso exige o servidor ainda em execução; no `preview`, o app abre mesmo com ele encerrado.
+9. **Celular deitado.** Simule 844 × 390. O painel fica à direita, sem cobrir a casa e a jangada.
 
 ## Como funciona
 
@@ -81,20 +104,34 @@ O app busca dados ao abrir, a cada 30 minutos com a aba visível e ao voltar par
 | `src/scene/render.ts` | Desenha a cena pixel a pixel; a geometria é a mesma em todos os cenários |
 | `src/scene/loop.ts` | Limite de 30 quadros por segundo, pausa em aba oculta e movimento reduzido |
 | `src/SceneCanvas.tsx` | Liga a cena ao Canvas 2D e faz as transições |
+| `src/pwa/worker.js` | Service worker: guarda só os arquivos do app, conferidos por SHA-256. Nunca toca no Open-Meteo |
+| `src/pwa/register.ts` | Ativa o service worker, só em produção |
+| `src/pwa/cleanup.js` | Service worker de limpeza, para retirar a PWA |
+| `scripts/build-worker.mjs` | Gera `dist/sw.js` com a lista de arquivos e a versão |
+| `public/` | Ícones aprovados e manifesto de instalação |
 | `src/PixelText.tsx` | Tipografia pixelada original |
 | `src/App.tsx` | Leitura, linha do tempo, validade e créditos |
 
-React, Vite, Vitest, TypeScript e happy-dom (navegador simulado dos testes) são as únicas ferramentas. Toda a arte é gerada por código, sem imagens ou fontes externas.
+React, Vite, Vitest, TypeScript e happy-dom (navegador simulado dos testes) são as únicas ferramentas. A paisagem é toda gerada por código, sem imagens ou fontes externas. As únicas imagens são os ícones.
 
 ## Fora desta etapa
 
-Geolocalização, favoritos, uma paisagem para cada cidade, instalação no iPhone (PWA) e hospedagem.
+Geolocalização, favoritos, uma paisagem para cada cidade e notificações.
+
+**Limitação conhecida.** Em telas deitadas muito pequenas, como 568 × 320 (iPhone SE de 1ª geração), o painel ainda cobre parte da casa.
+
+## Publicar
+
+A publicação é manual: envie o conteúdo inteiro de `dist/` para uma hospedagem estática. Ela precisa:
+
+- usar HTTPS e manter sempre o mesmo endereço. Em uma subpasta, o endereço termina com `/`;
+- entregar os arquivos sem alterar nenhum byte. Desligue opções que injetam scripts ou reduzem HTML, pois a instalação offline recusa arquivos modificados;
+- entregar `sw.js` como JavaScript e `manifest.webmanifest` como manifesto ou JSON;
+- não dividir o endereço com sites em que você não confia. Em `usuario.github.io`, todos os projetos dividem os mesmos dados do navegador.
+
+**Voltar atrás.** Se a versão anterior já tinha o modo offline, publique de novo o `dist/` dela. Se ela é de antes da PWA, não basta publicá-la: sem um `sw.js` novo, os aparelhos continuam abrindo a versão guardada. Nesse caso, ou para retirar o modo offline, publique o resultado de `npm run build:retire` no mesmo endereço e mantenha-o no ar até os aparelhos abrirem o app com internet. A cidade e as previsões guardadas não são apagadas.
 
 ### Antes de publicar
 
 - Repita as verificações com `npm run build` e `npm run preview`.
 - Reconfirme os [termos](https://open-meteo.com/en/terms) e os [limites](https://open-meteo.com/en/pricing) do Open-Meteo. Na aprovação deste plano: 600 consultas por minuto, 5.000 por hora, 10.000 por dia e 300.000 por mês, só para uso não comercial.
-
-### Pendência para a etapa PWA
-
-- **Layout em paisagem no celular.** Em 844 × 390, o painel cobre a casa e quase toda a jangada. O layout atual foi aceito temporariamente no DP-VIS-001. Refinar e validar no iPhone físico.

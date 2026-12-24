@@ -97,13 +97,19 @@ export function App() {
           )}
         </div>
         <div className="days" aria-hidden="true">
-          <span style={{ flexGrow: todaySlots }}>{todaySlots >= LABEL_SLOTS && `Hoje ${local.date(now)}`}</span>
+          <span style={{ flexGrow: todaySlots }}>
+            {todaySlots >= LABEL_SLOTS && (
+              <>
+                Hoje<span className="day-date"> {local.date(now)}</span>
+              </>
+            )}
+          </span>
           {tomorrow[0] && (
             <span
               className={tomorrow.length < LABEL_SLOTS ? "tomorrow narrow" : "tomorrow"}
               style={{ flexGrow: tomorrow.length }}
             >
-              Amanhã {local.date(tomorrow[0].time)}
+              Amanhã<span className="day-date"> {local.date(tomorrow[0].time)}</span>
             </span>
           )}
           {laterSlots > 0 && <span style={{ flexGrow: laterSlots }} />}

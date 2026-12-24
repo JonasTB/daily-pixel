@@ -445,9 +445,14 @@ p {
   white-space: nowrap;
 }
 
-.days span {
+.days > span {
   flex-basis: 0;
   min-width: 0;
+}
+
+/* Keeps its leading space where the label is a flex container. */
+.day-date {
+  white-space: pre;
 }
 
 .tomorrow {
@@ -561,9 +566,14 @@ button:focus-visible {
   }
 }
 
-/* Landscape phones: reading on the left, compact panel on the right. */
+/* Landscape phones: reading on the left, compact panel on the right, house and jangada free between them. */
 @media (max-height: 480px) and (min-width: 560px) {
   .app {
+    /*
+     * The house ends 69 art pixels right of the center, and an art pixel is at most 1/300 of the height: 23vh.
+     * The 12px are the margin and a small gap. The minimum only counts on screens narrower than about 670px.
+     */
+    --panel: max(240px, min(295px, 50vw - 23vh - 12px - env(safe-area-inset-right)));
     flex-direction: row;
     align-items: flex-end;
   }
@@ -574,17 +584,26 @@ button:focus-visible {
     padding-left: calc(16px + env(safe-area-inset-left));
   }
 
+  /* The jangada starts 39 art pixels left of the center, at the height of these lines. */
+  .condition,
+  .badges {
+    max-width: calc(50vw - 13vh - 20px - env(safe-area-inset-left));
+  }
+
   .panel {
-    width: min(56%, 440px);
+    flex: none;
+    width: var(--panel);
     margin-right: calc(8px + env(safe-area-inset-right));
   }
 
-  /* On the left of the panel, which has the same width as above. */
+  /* "Hoje" and "Amanhã" alone fit the shorter timeline; the validity text keeps the date. */
+  .day-date {
+    display: none;
+  }
+
+  /* On the left of the panel. */
   .selector {
     left: calc(8px + env(safe-area-inset-left));
-    width: min(
-      360px,
-      100vw - min(56vw, 440px) - 32px - env(safe-area-inset-left) - env(safe-area-inset-right)
-    );
+    width: min(360px, 100vw - var(--panel) - 32px - env(safe-area-inset-left) - env(safe-area-inset-right));
   }
 }

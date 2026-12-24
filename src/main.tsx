@@ -1,6 +1,7 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { App } from "./App";
+import { registerWorker } from "./pwa/register";
 import "./styles.css";
 
 // The simulated scenarios open at /?demo, in development only: the build drops this branch and its files.
@@ -14,3 +15,5 @@ createRoot(document.getElementById("root")!).render(
     <View />
   </StrictMode>,
 );
+
+registerWorker();
