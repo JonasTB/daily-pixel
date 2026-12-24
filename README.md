@@ -1,137 +1,223 @@
+<div align="center">
+
+<img src="public/icon-192.png" width="96" height="96" alt="Ícone do Daily Pixel: uma jangada de pixel art diante do sol">
+
 # Daily Pixel
 
-O tempo do dia em uma paisagem costeira original de pixel art: serra, enseada, jangada, coqueiros e uma casa com rede na varanda.
+O tempo do dia em uma paisagem costeira de pixel art.
 
-Mostra a estimativa atual e as próximas 24 horas na cidade escolhida, com dados reais do [Open-Meteo](https://open-meteo.com/) ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.pt-br)), adaptados: temperaturas arredondadas, condições resumidas em português e representadas na paisagem. As cidades vêm do [GeoNames](https://www.geonames.org/) (CC BY 4.0), pela busca do Open-Meteo.
+**[Abrir o Daily Pixel →](https://daily-pixel-56i.pages.dev)**
 
-> **Uso pessoal e não comercial.** O navegador consulta o Open-Meteo diretamente, sem servidor próprio, chave ou custo. Por isso, o Open-Meteo recebe o endereço IP de quem abre o app, as coordenadas da cidade escolhida e o texto digitado na busca. O app não usa a localização do aparelho.
+![React](https://img.shields.io/badge/React-0d1430?style=flat-square&logo=react&logoColor=ffd071)
+![TypeScript](https://img.shields.io/badge/TypeScript-0d1430?style=flat-square&logo=typescript&logoColor=ffd071)
+![Vite](https://img.shields.io/badge/Vite-0d1430?style=flat-square&logo=vite&logoColor=ffd071)
+![Canvas 2D](https://img.shields.io/badge/Canvas_2D-0d1430?style=flat-square)
+![PWA offline](https://img.shields.io/badge/PWA_offline-0d1430?style=flat-square)
 
-## Como executar
+</div>
 
-Requisitos: Node.js 22.12 ou superior da linha 22, ou 24 ou superior, com npm.
+Serra, enseada, jangada, coqueiros e uma casa com rede na varanda. A luz, o céu e o mar mudam conforme o tempo e a hora da cidade escolhida, com dados reais do [Open-Meteo](https://open-meteo.com/).
 
-```bash
-cd ~/Projects/openbot-lab/projects/daily-pixel
-npm ci          # instala as versões exatas do package-lock.json
-npm run dev     # abra o endereço exibido, normalmente http://localhost:5173
-```
+## Galeria
 
-Para encerrar, use `Ctrl+C`.
+<p align="center">
+  <img src="docs/screenshots/desktop.png" width="640" alt="Daily Pixel no computador: Fortaleza ao pôr do sol, 29 graus, parcialmente nublado, com a linha do tempo marcada em 17:00">
+  <img src="docs/screenshots/celular-retrato.png" width="185" alt="A mesma previsão no app instalado em um iPhone em pé, com a casa e a jangada acima da linha do tempo">
+  <br>
+  <sub>A mesma previsão no computador e no app instalado no iPhone: Fortaleza, 24/12, às 17:00.</sub>
+</p>
 
-## Verificações
+<table align="center">
+  <tr>
+    <td align="center"><img src="docs/screenshots/celular-paisagem.png" width="390" alt="iPhone deitado: leitura à esquerda, casa e jangada livres ao centro e painel à direita"><br><sub>iPhone deitado, com o painel à direita</sub></td>
+    <td align="center"><img src="docs/screenshots/busca-cidades.png" width="170" alt="Busca por São José com cinco cidades encontradas, cada uma com estado e país"><br><sub>Busca de cidades</sub></td>
+    <td align="center"><img src="docs/screenshots/dados-em-cache.png" width="170" alt="Fortaleza à noite, 28 graus, com o aviso Dados em cache e os horários da estimativa e da última busca"><br><sub>Sem resposta do serviço*</sub></td>
+  </tr>
+</table>
 
-```bash
-npm test            # testes automatizados
-npm run build       # checagem de tipos, build de produção em dist/ e lista de arquivos offline
-npm run preview     # abre o build de produção localmente, normalmente em http://localhost:4173
-```
+<sub>Busca e cache: tela de celular simulada no navegador. * Falha de rede provocada para mostrar o aviso "Dados em cache".</sub>
 
-### Cenários simulados
+### Os seis cenários
 
-Só no desenvolvimento, com `npm run dev`, abra `http://localhost:5173/?demo`. Os seis cenários aparecem marcados como "Dados simulados". O build de produção não contém essa tela.
+Capturas da tela de demonstração, com **dados simulados**.
 
-### Testar a versão instalável no computador
+<table align="center">
+  <tr>
+    <td align="center"><img src="docs/screenshots/cenario-amanhecer.png" width="240" alt="Amanhecer: céu rosado e sol baixo sobre a enseada"><br><sub><b>Amanhecer</b></sub></td>
+    <td align="center"><img src="docs/screenshots/cenario-tarde.png" width="240" alt="Tarde: céu azul, sol alto e mar claro"><br><sub><b>Tarde</b></sub></td>
+    <td align="center"><img src="docs/screenshots/cenario-nublado.png" width="240" alt="Céu nublado: nuvens cinzentas cobrem a serra"><br><sub><b>Céu nublado</b></sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/screenshots/cenario-chuva.png" width="240" alt="Chuva: gotas sobre o mar e luz acesa na casa"><br><sub><b>Chuva</b></sub></td>
+    <td align="center"><img src="docs/screenshots/cenario-por-do-sol.png" width="240" alt="Pôr do sol: céu alaranjado e reflexo do sol na água"><br><sub><b>Pôr do sol</b></sub></td>
+    <td align="center"><img src="docs/screenshots/cenario-noite.png" width="240" alt="Noite: lua, estrelas e janelas da casa iluminadas"><br><sub><b>Noite</b></sub></td>
+  </tr>
+</table>
 
-O modo offline só existe no build de produção. Use uma janela anônima, para que nada fique guardado depois:
+## O que ele faz
 
-1. Rode `npm run build` e `npm run preview`, abra `http://localhost:4173` e espere alguns segundos.
-2. Encerre o `preview` com `Ctrl+C` e recarregue: o app continua abrindo.
-
-Se usou uma janela comum, limpe depois: no Chrome, abra as ferramentas de desenvolvedor > Application > Storage > Clear site data. Sem isso, `localhost:4173` continua abrindo a versão guardada.
+- **Tempo real e próximas 24 horas.** Estimativa atual e previsão hora a hora do Open-Meteo.
+- **Paisagem viva.** A cena é desenhada pixel a pixel por código e acompanha o tempo, o nascer e o pôr do sol.
+- **Linha do tempo.** Arraste para ver outra hora; "Agora" volta para a estimativa atual.
+- **Cidades do mundo todo.** Fortaleza, São Paulo, Manaus e Rio Branco ficam sempre na lista. Para outras, digite ao menos 3 letras.
+- **Horário local.** Tudo segue o fuso da cidade, não o do aparelho.
+- **Lembra a última cidade.** A escolha fica guardada só no seu navegador.
+- **Instala e abre sem internet.** Funciona como app na Tela de Início, com a última previsão guardada.
+- **Diz a idade dos dados.** O app avisa quando a informação veio do cache ou está desatualizada.
+- **Acessível.** Teclado, leitor de tela e a preferência de reduzir movimento são respeitados.
 
 ## Instalar no iPhone
 
-Exige o app publicado em HTTPS (veja [Publicar](#publicar)).
-
-1. No Safari, abra o endereço do app.
+1. No Safari, abra **[daily-pixel-56i.pages.dev](https://daily-pixel-56i.pages.dev)**.
 2. Toque em Compartilhar > Adicionar à Tela de Início. Se aparecer "Abrir como App da Web", deixe ligado.
-3. Abra o Daily Pixel pelo ícone, **com internet**, e espere a previsão aparecer. O app instalado pode não aproveitar o que o Safari já guardou.
-4. Confirme o modo offline: feche o app, ligue o modo avião e abra de novo pelo ícone. Se não abrir, volte ao passo 3.
+3. Abra pelo ícone, **com internet**, e espere a previsão aparecer. O app instalado pode não aproveitar o que o Safari já guardou.
+4. Para confirmar o modo offline, feche o app, ligue o modo avião e abra de novo pelo ícone. Se não abrir, volte ao passo 3.
 
-Sem internet, o app abre com a última previsão guardada e mostra a idade dela. Se ela já passou da validade, aparece como desatualizada ou indisponível. O iOS pode apagar os dados de sites para liberar espaço; nesse caso, abra uma vez com internet.
+<p align="center">
+  <img src="docs/screenshots/icone-iphone.png" width="150" alt="Ícone do Daily Pixel na Tela de Início do iPhone: jangada, sol e mar em pixel art, com o nome do app embaixo">
+  <br>
+  <sub>Ícone Jangada ao Sol instalado na Tela de Início do iPhone</sub>
+</p>
 
-**Atualizações.** Uma versão nova é baixada em segundo plano e só entra depois que o app é fechado por completo. Na prática: abra com internet, espere alguns segundos, feche no seletor de apps e abra de novo. Se o download falhar, a versão atual continua funcionando.
+O iOS pode apagar os dados de sites para liberar espaço. Nesse caso, abra uma vez com internet.
 
-## Cidades
-
-Toque no nome da cidade para trocar. Fortaleza, São Paulo, Manaus e Rio Branco ficam sempre na lista, mesmo sem internet. Para outras cidades, digite ao menos 3 letras.
-
-- **Horários.** Todos seguem o fuso da cidade, não o do aparelho. Quando o horário de verão termina e uma hora se repete, a previsão mostra também o fuso, como em `01:00 GMT-4`.
-- **O que fica guardado.** A última cidade escolhida e as previsões, só neste navegador. As quatro cidades iniciais mantêm a própria previsão; das cidades buscadas, só a mais recente fica guardada.
-- **Limite do Open-Meteo.** Se o serviço pedir uma pausa, ela vale para a busca e para a previsão de todas as cidades. O app respeita o prazo recebido, sem limite máximo, e continua com os dados guardados.
-
-## Como ler os dados
-
-| Na tela | Significado |
-|---|---|
-| Condição atual estimada por modelo | Estimativa válida há menos de 30 minutos. Não é uma medição de estação |
-| Última estimativa do modelo + Dados desatualizados | Estimativa com 30 minutos ou mais e menos de 3 horas |
-| Condição atual indisponível | Sem estimativa, ou com 3 horas ou mais. As previsões continuam na linha do tempo |
-| Previsão | Valor para uma hora futura; fica desatualizada 30 minutos depois da última busca |
-| Dados em cache | Resposta guardada neste navegador, ainda não confirmada nesta visita |
-
-A validade da estimativa e a última busca aparecem separadas. Reabrir o app ou reler o cache não renova nenhuma das duas. "Dados desatualizados" pode aparecer por alguns minutos antes de uma atualização periódica, pois a estimativa já chega com até 15 minutos.
-
-O app busca dados ao abrir, a cada 30 minutos com a aba visível e ao voltar para a aba quando necessário. Após uma falha, espera 1, 5 e 15 minutos.
-
-## O que conferir no navegador
-
-1. **Troca de cidade.** Toque no nome, escolha Manaus e confira a hora local. Busque "Tóquio" e "São José": cidades com o mesmo nome mostram estado e país. Recarregue: a última cidade continua.
-2. **Dados.** Confira a estimativa atual, o horário de validade, a última busca e os links de crédito.
-3. **Linha do tempo.** Arraste o marcador. "Amanhã" começa na virada do dia, e a paisagem muda em cerca de 1 segundo. O botão "Agora" volta para a estimativa atual.
-4. **Teclado.** No seletor de cidade, `Esc` fecha e o foco volta para o nome. Use `Tab` para chegar à linha do tempo, ao botão "Agora" e aos links, e as setas para mudar o horário. O foco deve ficar visível.
-5. **Celular.** Nas ferramentas do navegador, simule 390 × 844 e 375 × 667. Nada deve ficar cortado, também com o seletor aberto.
-6. **Movimento reduzido.** No macOS: Ajustes do Sistema > Acessibilidade > Movimento > Reduzir movimento. A cena congela na hora e continua mudando ao trocar de horário.
-7. **Aba oculta.** Troque de aba e volte. A animação continua de onde parou; uma transição em andamento já aparece concluída se tiver passado cerca de 1 segundo.
-8. **Sem internet.** Com o app aberto, desligue a rede e recarregue: a última resposta continua, marcada como "Dados em cache", com os mesmos horários. A busca avisa que está indisponível, e as cidades iniciais continuam. No `dev`, isso exige o servidor ainda em execução; no `preview`, o app abre mesmo com ele encerrado.
-9. **Celular deitado.** Simule 844 × 390. O painel fica à direita, sem cobrir a casa e a jangada.
+**Atualizações.** A versão nova é baixada em segundo plano e só entra depois que o app é fechado por completo. Abra com internet, espere alguns segundos, feche no seletor de apps e abra de novo. Se o download falhar, a versão atual continua funcionando.
 
 ## Como funciona
 
-| Arquivo | Papel |
+**React** e **TypeScript** cuidam da interface, o **Canvas 2D** desenha a cena, o **Vite** gera o site e um **service worker** guarda os arquivos para uso offline. Não há servidor próprio, chave de acesso nem outras bibliotecas no app.
+
+### Cidade e previsão
+
+```mermaid
+flowchart LR
+    A[Cidade escolhida] --> B[Open-Meteo]
+    B --> C{Resposta válida?}
+    C -- sim --> D[(Cache no navegador)]
+    C -- não --> E[Nova tentativa depois]
+    D --> F[Leitura e linha do tempo]
+    D --> G[Paisagem no Canvas]
+```
+
+### Instalação e atualização
+
+```mermaid
+flowchart LR
+    A[Abrir com internet] --> B[Baixar os arquivos do app]
+    B --> C{Todos conferem com o SHA-256?}
+    C -- não --> D[Manter a versão atual]
+    C -- sim --> E[(Versão nova guardada)]
+    E --> F[Fechar todas as janelas]
+    F --> G[Abrir na versão nova]
+```
+
+O service worker guarda só os arquivos do app. As consultas ao Open-Meteo nunca passam por ele: a previsão tem cache e validade próprios.
+
+### Estrutura
+
+```text
+src/
+  location/   cidades, busca e última escolha
+  weather/    consulta, validação, cache, validade e linha do tempo
+  scene/      cores, desenho e animação da paisagem
+  pwa/        service worker, registro e limpeza
+  demo/       cenários simulados, só no desenvolvimento
+public/       ícones e manifesto de instalação
+scripts/      gera dist/sw.js com a lista de arquivos
+docs/         imagens deste README, em docs/screenshots/
+```
+
+## Como executar
+
+Requisitos: npm e Node.js 22.12 ou superior da linha 22, ou 24 ou superior.
+
+```bash
+git clone https://github.com/JonasTB/daily-pixel.git
+cd daily-pixel
+npm ci            # instala as versões exatas do package-lock.json
+npm run dev       # normalmente em http://localhost:5173
+```
+
+| Comando | O que faz |
 |---|---|
-| `src/location/city.ts` | Cidades iniciais, validação e última cidade guardada |
-| `src/location/search.ts`, `CitySelector.tsx` | Busca de cidades e seletor no cabeçalho |
-| `src/weather/time.ts` | Datas e horas no fuso da cidade |
-| `src/weather/request.ts` | Consulta ao Open-Meteo |
-| `src/weather/model.ts` | Valida e converte a resposta; as mesmas regras valem para o cache |
-| `src/weather/updates.ts`, `cache.ts` | Quando buscar, esperas após falhas e última resposta guardada por cidade |
-| `src/weather/window.ts`, `freshness.ts`, `reading.ts` | Próximas 24 horas, idade dos dados e textos |
-| `src/weather/conditions.ts`, `scenery.ts` | Códigos do tempo e a paisagem de cada um |
-| `src/demo/` | Cenários simulados, só no desenvolvimento |
-| `src/day.ts` | Nomes dos seis visuais e cidade dos cenários simulados |
-| `src/scene/looks.ts` | Cores, luz e clima de cada cenário |
-| `src/scene/render.ts` | Desenha a cena pixel a pixel; a geometria é a mesma em todos os cenários |
-| `src/scene/loop.ts` | Limite de 30 quadros por segundo, pausa em aba oculta e movimento reduzido |
-| `src/SceneCanvas.tsx` | Liga a cena ao Canvas 2D e faz as transições |
-| `src/pwa/worker.js` | Service worker: guarda só os arquivos do app, conferidos por SHA-256. Nunca toca no Open-Meteo |
-| `src/pwa/register.ts` | Ativa o service worker, só em produção |
-| `src/pwa/cleanup.js` | Service worker de limpeza, para retirar a PWA |
-| `scripts/build-worker.mjs` | Gera `dist/sw.js` com a lista de arquivos e a versão |
-| `public/` | Ícones aprovados e manifesto de instalação |
-| `src/PixelText.tsx` | Tipografia pixelada original |
-| `src/App.tsx` | Leitura, linha do tempo, validade e créditos |
+| `npm test` | Testes automatizados |
+| `npm run build` | Checa os tipos e gera o site em `dist/`, com a lista de arquivos offline |
+| `npm run preview` | Abre o build localmente, normalmente em `http://localhost:4173` |
+| `npm run build:retire` | Gera o app atual sem o modo offline (veja [Voltar atrás](#voltar-atrás)) |
 
-React, Vite, Vitest, TypeScript e happy-dom (navegador simulado dos testes) são as únicas ferramentas. A paisagem é toda gerada por código, sem imagens ou fontes externas. As únicas imagens são os ícones.
+**Demonstração.** Com `npm run dev`, abra `http://localhost:5173/?demo` para ver os seis cenários. O build de produção não contém essa tela.
 
-## Fora desta etapa
+**Modo offline no computador.** Ele só existe no build. Em uma janela anônima, rode `npm run build` e `npm run preview`, abra `http://localhost:4173` e espere alguns segundos. Encerre com `Ctrl+C` e recarregue: o app continua abrindo. Se usou uma janela comum, limpe os dados desse endereço depois, ou ele continuará abrindo a versão guardada.
 
-Geolocalização, favoritos, uma paisagem para cada cidade e notificações.
+## Dados e validade
 
-**Limitação conhecida.** Em telas deitadas muito pequenas, como 568 × 320 (iPhone SE de 1ª geração), o painel ainda cobre parte da casa.
+| Na tela | Significado |
+|---|---|
+| Condição atual estimada por modelo | Estimativa com menos de 30 minutos. Não é medição de estação |
+| Última estimativa do modelo + Dados desatualizados | Estimativa com 30 minutos ou mais e menos de 3 horas |
+| Condição atual indisponível | Sem estimativa, ou com 3 horas ou mais. As previsões continuam na linha do tempo |
+| Previsão | Valor para uma hora futura; fica desatualizado 30 minutos depois da última busca |
+| Dados em cache | Resposta guardada neste navegador, ainda não confirmada nesta visita |
+
+- **Quando busca.** Ao abrir, a cada 30 minutos com a aba visível e ao voltar para a aba, se necessário.
+- **Quando falha.** Espera 1, 5 e 15 minutos, depois 30, e continua com os dados guardados. Se o Open-Meteo pedir uma pausa, ela vale para a busca e para todas as cidades.
+- **O que guarda.** A última cidade e as previsões das quatro cidades iniciais e da última cidade buscada.
+
+**Privacidade.** O navegador consulta o Open-Meteo diretamente. Por isso, o serviço recebe o endereço IP de quem abre o app, as coordenadas da cidade escolhida e o texto digitado na busca. O app não usa a localização do aparelho.
+
+## Qualidade
+
+| Verificação | Situação |
+|---|---|
+| Testes automatizados | 303 aprovados na versão publicada (`978fa65`) |
+| Arquivos publicados | Idênticos ao build, byte a byte |
+| Offline no computador, em HTTPS | Aprovado |
+| iPhone físico: instalação, toque, teclado, rotação, modo avião, reconexão e VoiceOver | Aprovado |
+| iPhone físico: atualização de uma versão para outra | **Pendente** |
+
+<details>
+<summary><b>Roteiro de conferência manual</b></summary>
+
+1. **Troca de cidade.** Escolha Manaus e confira a hora local. Busque "São José": cidades com o mesmo nome mostram estado e país. Recarregue: a última cidade continua.
+2. **Dados.** Confira a estimativa atual, a validade, a última busca e os links de crédito.
+3. **Linha do tempo.** Arraste o marcador. "Amanhã" começa na virada do dia, e a paisagem muda em cerca de 1 segundo. "Agora" volta para a estimativa atual.
+4. **Teclado.** No seletor de cidade, `Esc` fecha e o foco volta para o nome. Use `Tab` para percorrer os controles e as setas para mudar o horário. O foco deve ficar visível.
+5. **Celular.** Simule 390 × 844, 375 × 667 e 844 × 390. Nada deve ficar cortado, também com o seletor aberto.
+6. **Movimento reduzido.** Ligue a opção no sistema. A cena congela e continua mudando ao trocar de horário.
+7. **Aba oculta.** Troque de aba e volte. A animação continua de onde parou.
+8. **Sem internet.** Desligue a rede e recarregue: a última resposta continua, marcada como "Dados em cache". A busca avisa que está indisponível, e as cidades iniciais continuam.
+
+</details>
 
 ## Publicar
 
-A publicação é manual: envie o conteúdo inteiro de `dist/` para uma hospedagem estática. Ela precisa:
+O app é estático e está no plano gratuito do Cloudflare Pages. A publicação é manual: envie o conteúdo inteiro de `dist/`. A hospedagem precisa:
 
 - usar HTTPS e manter sempre o mesmo endereço. Em uma subpasta, o endereço termina com `/`;
 - entregar os arquivos sem alterar nenhum byte. Desligue opções que injetam scripts ou reduzem HTML, pois a instalação offline recusa arquivos modificados;
 - entregar `sw.js` como JavaScript e `manifest.webmanifest` como manifesto ou JSON;
 - não dividir o endereço com sites em que você não confia. Em `usuario.github.io`, todos os projetos dividem os mesmos dados do navegador.
 
-**Voltar atrás.** Se a versão anterior já tinha o modo offline, publique de novo o `dist/` dela. Se ela é de antes da PWA, não basta publicá-la: sem um `sw.js` novo, os aparelhos continuam abrindo a versão guardada. Nesse caso, ou para retirar o modo offline, publique o resultado de `npm run build:retire` no mesmo endereço e mantenha-o no ar até os aparelhos abrirem o app com internet. A cidade e as previsões guardadas não são apagadas.
+Antes de publicar, reconfirme os [termos](https://open-meteo.com/en/terms) e os [limites](https://open-meteo.com/en/pricing) do Open-Meteo, que é gratuito só para uso não comercial.
 
-### Antes de publicar
+### Voltar atrás
 
-- Repita as verificações com `npm run build` e `npm run preview`.
-- Reconfirme os [termos](https://open-meteo.com/en/terms) e os [limites](https://open-meteo.com/en/pricing) do Open-Meteo. Na aprovação deste plano: 600 consultas por minuto, 5.000 por hora, 10.000 por dia e 300.000 por mês, só para uso não comercial.
+- **Para uma versão que já tinha o modo offline:** publique de novo o `dist/` dela.
+- **Para uma versão anterior à PWA:** publique o `dist/` antigo com uma cópia de `src/pwa/cleanup.js` chamada `sw.js`. Sem ela, os aparelhos continuam abrindo a versão guardada.
+- **Para manter o app atual sem o modo offline:** publique o resultado de `npm run build:retire`.
+
+Nos dois últimos casos, use o mesmo endereço e mantenha o `sw.js` de limpeza no ar até os aparelhos abrirem o app com internet. A cidade e as previsões guardadas não são apagadas.
+
+## Limitações
+
+- Em telas deitadas muito pequenas, como 568 × 320 (iPhone SE de 1ª geração), o painel cobre parte da casa.
+- A paisagem é a mesma para todas as cidades.
+- Não há geolocalização, favoritos nem notificações.
+
+## Créditos
+
+- **Meteorologia:** [Open-Meteo](https://open-meteo.com/), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.pt-br). Dados adaptados: temperaturas arredondadas e condições resumidas em português e representadas na paisagem.
+- **Cidades:** [GeoNames](https://www.geonames.org/), CC BY 4.0, pela busca do Open-Meteo.
+- **Identidade visual:** paisagem, tipografia pixelada e ícone **Jangada ao Sol** originais do projeto.
+
+As licenças citadas acima se referem somente aos dados de terceiros.
